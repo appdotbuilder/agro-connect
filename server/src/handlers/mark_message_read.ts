@@ -1,16 +1,27 @@
 
+import { db } from '../db';
+import { messagesTable } from '../db/schema';
+import { eq } from 'drizzle-orm';
 import { type MarkMessageReadInput, type Message } from '../schema';
 
 export const markMessageRead = async (input: MarkMessageReadInput): Promise<Message> => {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is marking a message as read by the receiver,
-    // with proper authorization to ensure only the receiver can mark it as read.
-    return Promise.resolve({
-        id: input.id,
-        sender_id: 0, // Placeholder
-        receiver_id: 0, // Placeholder
-        content: 'Placeholder content',
-        is_read: true,
-        created_at: new Date()
-    } as Message);
+  try {
+    // Update message to mark as read
+    const result = await db.update(messagesTable)
+      .set({ 
+        is_read: true 
+      })
+      .where(eq(messagesTable.id, input.id))
+      .returning()
+      .execute();
+
+    if (result.length === 0) {
+      throw new Error(`Message with id ${input.id} not found`);
+    }
+
+    return result[0];
+  } catch (error) {
+    console.error('Mark message read failed:', error);
+    throw error;
+  }
 };

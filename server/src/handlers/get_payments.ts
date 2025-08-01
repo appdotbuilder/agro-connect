@@ -1,9 +1,21 @@
 
+import { db } from '../db';
+import { paymentsTable } from '../db/schema';
 import { type Payment } from '../schema';
 
 export const getPayments = async (): Promise<Payment[]> => {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is fetching payment records from the database,
-    // filtered by user permissions and order ownership.
-    return [];
+  try {
+    const results = await db.select()
+      .from(paymentsTable)
+      .execute();
+
+    // Convert numeric fields back to numbers
+    return results.map(payment => ({
+      ...payment,
+      amount: parseFloat(payment.amount)
+    }));
+  } catch (error) {
+    console.error('Failed to fetch payments:', error);
+    throw error;
+  }
 };

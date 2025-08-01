@@ -1,16 +1,45 @@
 
+import { db } from '../db';
+import { messagesTable, usersTable } from '../db/schema';
 import { type CreateMessageInput, type Message } from '../schema';
+import { eq } from 'drizzle-orm';
 
 export const createMessage = async (input: CreateMessageInput): Promise<Message> => {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is creating in-app messages between users
-    // (farmers, buyers, consumers, wholesalers) for communication about orders and products.
-    return Promise.resolve({
-        id: 0, // Placeholder ID
+  try {
+    // Validate that sender exists
+    const sender = await db.select()
+      .from(usersTable)
+      .where(eq(usersTable.id, input.sender_id))
+      .execute();
+
+    if (sender.length === 0) {
+      throw new Error(`Sender with id ${input.sender_id} not found`);
+    }
+
+    // Validate that receiver exists
+    const receiver = await db.select()
+      .from(usersTable)
+      .where(eq(usersTable.id, input.receiver_id))
+      .execute();
+
+    if (receiver.length === 0) {
+      throw new Error(`Receiver with id ${input.receiver_id} not found`);
+    }
+
+    // Insert message record
+    const result = await db.insert(messagesTable)
+      .values({
         sender_id: input.sender_id,
         receiver_id: input.receiver_id,
         content: input.content,
-        is_read: false,
-        created_at: new Date()
-    } as Message);
+        is_read: false // Default value
+      })
+      .returning()
+      .execute();
+
+    return result[0];
+  } catch (error) {
+    console.error('Message creation failed:', error);
+    throw error;
+  }
 };
